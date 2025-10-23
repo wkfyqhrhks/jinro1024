@@ -1,0 +1,470 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>진로 관심사 카드뉴스 설문</title>
+  <meta name="description" content="카드뉴스 UI로 즐기는 진로 관심사 설문" />
+  <!-- Tailwind CSS CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <style>
+    html, body { height: 100%; }
+    .slide-enter { opacity: 0; transform: translateX(24px); }
+    .slide-enter-active { opacity: 1; transform: translateX(0); transition: all .28s ease; }
+    .slide-exit { opacity: 1; transform: translateX(0); }
+    .slide-exit-active { opacity: 0; transform: translateX(-24px); transition: all .28s ease; }
+    .shadow-card { box-shadow: 0 10px 30px rgba(0,0,0,.10); }
+    .tap-highlight-none { -webkit-tap-highlight-color: transparent; }
+  </style>
+</head>
+<body class="bg-neutral-50 text-neutral-900 tap-highlight-none">
+  <!-- 헤더 -->
+  <header class="sticky top-0 z-40 bg-white/80 backdrop-blur border-b border-neutral-200">
+    <div class="max-w-4xl mx-auto px-4">
+      <div class="h-14 flex items-center justify-between">
+        <div class="font-extrabold tracking-tight">진로 카드뉴스 설문</div>
+        <a href="https://github.com/" target="_blank" class="text-sm text-neutral-500 hover:text-neutral-800">for GitHub Pages</a>
+      </div>
+      <div class="pb-3">
+        <div class="flex justify-between text-xs font-semibold text-neutral-600 mb-1">
+          <span id="progressLabel">진행 0%</span>
+          <span id="stepLabel">0 / 36</span>
+        </div>
+        <div class="w-full h-2 bg-neutral-200 rounded-full overflow-hidden">
+          <div id="progressBar" class="h-2 bg-gradient-to-r from-fuchsia-500 to-indigo-500 rounded-full" style="width:0%"></div>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <!-- 메인 -->
+  <main class="max-w-4xl mx-auto p-4">
+    <!-- 슬라이더 컨테이너 -->
+    <section id="slider"
+             class="relative select-none"
+             aria-roledescription="carousel">
+      <!-- 카드 영역 -->
+      <div id="cardStage" class="min-h-[60vh] flex items-center justify-center"></div>
+
+      <!-- 하단 내비게이션 -->
+      <div class="mt-6 flex items-center justify-between">
+        <button id="prevBtn" class="px-4 py-2 rounded-xl bg-white border border-neutral-200 text-neutral-700 hover:bg-neutral-50 disabled:opacity-40 disabled:cursor-not-allowed">
+          ← 이전
+        </button>
+        <div id="dots" class="flex gap-1.5"></div>
+        <button id="nextBtn" class="px-4 py-2 rounded-xl bg-neutral-900 text-white hover:bg-neutral-800">
+          다음 →
+        </button>
+      </div>
+      <p class="mt-2 text-center text-xs text-neutral-500">스와이프(모바일) · 방향키(←/→) 지원</p>
+    </section>
+  </main>
+
+  <!-- 풋터 -->
+  <footer class="py-8 text-center text-xs text-neutral-400">
+    © 2025 Card Survey UI. All rights reserved.
+  </footer>
+
+  <script>
+    // ------------------ 데이터 ------------------
+    const questions = [
+      { id: 1, type: 'R', text: '3D 프린터나 로봇과 같은 기계를 조작하여 결과물을 만드는 활동에 흥미를 느낀다.', emoji: '🔧', character: '미래 엔지니어' },
+      { id: 2, type: 'R', text: '직접 물을 주며 야외에서 식물을 기르거나 동물을 돌보는 활동을 즐긴다.', emoji: '🌾', character: '바이오 전문가' },
+      { id: 3, type: 'R', text: '복잡하게 쌓인 장난감이나 기계 장치의 퍼즐을 맞추며 해결하는 것에 흥미가 있다.', emoji: '🔩', character: '메카닉 마스터' },
+      { id: 4, type: 'I', text: '새로운 과학 실험이나 연구 결과를 접하면 그 원리를 탐구하고 싶다.', emoji: '🔬', character: '과학 탐구자' },
+      { id: 5, type: 'I', text: '궁금한 것이 생기면 반드시 질문하고 답을 찾아 오랫동안 연구하는 편이다.', emoji: '🔍', character: '지식 탐험가' },
+      { id: 6, type: 'R', text: '가상현실(VR) 장비로 이용해 기계 작동 시뮬레이션을 경험하는 것이 좋다.', emoji: '🕹️', character: 'VR 트레이너' },
+      { id: 7, type: 'I', text: '수업은 데이터나 통계 자료를 분석하여 숨겨진 규칙이나 의미를 찾아내는 것에 흥미가 있다.', emoji: '📊', character: '빅데이터 분석가' },
+      { id: 8, type: 'T', text: '인간의 심리, 뇌 과학 등 복잡한 인성의 원리를 깊이 있게 연구하고 싶다.', emoji: '🧠', character: '심리 과학자' },
+      { id: 9, type: 'A', text: '그림, 음악, 연기 등 창의적인 방식으로 나의 생각을 자유롭게 표현하는 것이 즐겁다.', emoji: '🎨', character: '아티스트' },
+      { id: 10, type: 'A', text: '새로운 노래나 공연을 기획하거나 직접 참여하는 활동을 즐겁게 한다.', emoji: '🎭', character: '크리에이터' },
+      { id: 11, type: 'I', text: '미래 사회의 변화나 우주의 신비 등 미지의 영역에 대해 끊임없이 질문을 던진다.', emoji: '✨', character: '미래학자' },
+      { id: 12, type: 'T', text: '복잡한 논리 게임이나 추리 소설을 읽으며 정보를 조합하고 결론을 도출하는 활동을 좋아한다.', emoji: '🔍', character: '논리학자' },
+      { id: 13, type: 'A', text: '그림, 음악, 글쓰기 등 창의적인 방법으로 나의 생각이나 감정을 표현하는 것을 좋아한다.', emoji: '🎨', character: '멀티 아티스트' },
+      { id: 14, type: 'A', text: '디지털 드로잉이나 미디어 아트 등 새로운 기술을 활용한 예술 활동에 관심이 많다.', emoji: '💻', character: '미디어 아티스트' },
+      { id: 15, type: 'A', text: '영상 편집, 웹툰 제작, 게임 스토리 기획 등 현대 콘텐츠를 만드는 일을 하고 싶다.', emoji: '🎬', character: '콘텐츠 크리에이터' },
+      { id: 16, type: 'A', text: '영화, 패션, 공연 디자인 등 창의적인 프로젝트를 기획하고 실현하고 싶다.', emoji: '🌟', character: '프로듀서' },
+      { id: 17, type: 'S', text: '친구들 사이에서 갈등이나 문제가 생기면 중재하고 조화를 이루도록 돕는 역할을 자주 맡는다.', emoji: '🤝', character: '갈등 중재자' },
+      { id: 18, type: 'S', text: '누군가 어려움에 처한 것을 보면 적극적으로 도움을 제공하거나 문제를 해결해주는 일에 보람을 느낀다.', emoji: '💝', character: '사회 봉사가' },
+      { id: 19, type: 'S', text: '취약 계층이나 도움이 필요한 사람들을 위해 봉사하고 문제를 해결해주는 일에 보람을 느낀다.', emoji: '🏥', character: '사회 봉사가' },
+      { id: 20, type: 'S', text: '친구들의 고민을 들어주고 공감하여 지지를 베푸는 역할이 편안하다.', emoji: '💬', character: '심리 상담가' },
+      { id: 21, type: 'S', text: '다른 사람에게 새로운 지식이나 기술을 재미있고 효과적으로 가르치는 일을 잘한다.', emoji: '👩‍🏫', character: '교육자' },
+      { id: 22, type: 'E', text: '사람들을 설득하거나 특정 목표를 향해 단체를 이끄는 리더 역할을 맡는 것이 재미있다.', emoji: '📣', character: '리더십 개발자' },
+      { id: 23, type: 'S', text: '의료인 지원 활동을 운영하며 사람들의 의견을 모으고 갈등을 조정하는 역할을 즐긴다.', emoji: '📋', character: '커뮤니티 매니저' },
+      { id: 24, type: 'S', text: '온라인 커뮤니티를 운영하며 사람들의 의견을 모으고 갈등을 조정하는 역할을 즐긴다.', emoji: '💬', character: '글로벌 컨설턴트' },
+      { id: 25, type: 'E', text: '새로운 사업 아이디어나 제품을 기획하고 사람들에게 소개하여 구매를 권유하는 일을 잘한다.', emoji: '💡', character: '스타트업 CEO' },
+      { id: 26, type: 'E', text: '팀 프로젝트에서 리더 역할을 맡아 사람들에게 동기를 부여하고 이끄는 것을 좋아한다.', emoji: '🔥', character: '카리스마 리더' },
+      { id: 27, type: 'E', text: '친구들과 함께 모임을 조직하거나 이벤트를 기획하여 사람들을 즐겁게 하는 것을 즐긴다.', emoji: '🎉', character: '이벤트 플래너' },
+      { id: 28, type: 'C', text: '복잡한 정보를 정리하여 체계적인 표나 파일로 정리하는 작업에 만족감을 느낀다.', emoji: '📊', character: '데이터 정리자' },
+      { id: 29, type: 'E', text: '글로벌 시장의 트렌드를 파악하고 새로운 비즈니스 기회를 찾아내는 일을 하고 싶다.', emoji: '🌐', character: '국제 비즈니스맨' },
+      { id: 30, type: 'E', text: '개인 브랜딩을 구축하거나 소셜 미디어를 통해 나의 영향력을 키우는 활동을 즐긴다.', emoji: '📱', character: '인플루언서' },
+      { id: 31, type: 'C', text: '복잡한 서류나 대규모 데이터베이스를 분류하고 체계적으로 관리하는 일에 능숙하다.', emoji: '📊', character: '정보 관리자' },
+      { id: 32, type: 'C', text: '정해진 규칙과 절차에 따라 일을 완벽하게 처리하는 데 만족감과 안도감을 느낀다.', emoji: '✅', character: '행정 전문가' },
+      { id: 33, type: 'C', text: '재무 현황을 분석하고 예산 계획을 세우는 등의 간단한 수치를 다루는 일이 좋다.', emoji: '💰', character: '회계사' },
+      { id: 34, type: 'C', text: '물품 보관이나 정리 작업을 체계적으로 진행하고 효율성을 높이는 데 능숙하다.', emoji: '📦', character: '물류 관리자' },
+      { id: 35, type: 'C', text: '꼼꼼하고 정확한 업무 수행이 요구되는 일을 신속하게 처리할 수 있는 자신이 있다.', emoji: '✍️', character: '사무 전문가' },
+      { id: 36, type: 'C', text: '새로운 자동화 도구나 업무 관리 시스템을 도입하여 효율성을 높이는 방법을 찾는다.', emoji: '⚙️', character: '업무 효율화 전문가' }
+    ];
+
+    const careerPaths = {
+      'IA': { title: 'AI 기반 콘텐츠 크리에이터', jobs: ['데이터 시각화 디자이너', 'UX 리서치', '미디어 아티스트', 'AI 아트 디렉터'],
+        roadmap: { high: '미술, 정보, 미디어 교과 선택', college: '융합디자인, 데이터사이언스, 미디어 커뮤니케이션 전공', experience: 'UI/UX 공모전 참여, 포트폴리오 제작, 디자인 실습 워크샵' },
+        skills: ['창의적 문제해결', '데이터 리터러시', '디자인 사고'], growth: 85 },
+      'IE': { title: 'AI 스타트업 전략가', jobs: ['AI 기획자', '테크 PM', '비즈니스 애널리스트', '디지털 컨설턴트'],
+        roadmap: { high: '수학, 컴퓨터과학, 경제 교과 선택', college:'경영경제, 컴퓨터학과, 산업공학 전공', experience:'창업 동아리, HBR 케이스 컴페티션, 창업캠프 참여' },
+        skills: ['논리적 사고','시장 분석','커뮤니케이션'], growth: 92 },
+      'AI': { title: 'AI 엔지니어 겸 UX디자이너', jobs: ['머신러닝 리서처','챗봇 개발자','데이터 시각화 전문가','AI 인터랙션 디자이너'],
+        roadmap: { high: '수학, 과학, 정보 교과 선택', college:'컴퓨터공학, 인공지능, 통계학 전공', experience:'코딩 경시대회, 프로그래밍 동아리, 인공지능 프로젝트 경진대회' },
+        skills: ['알고리즘','수학적 사고','창의적 문제 해결'], growth:78 },
+      'SE': { title: '소셜 임팩트 리더', jobs: ['사회적기업가','CSR 매니저','임팩트 투자 기획자','임팩트 투자 전문가'],
+        roadmap: { high:'사회문화, 생활과 윤리, 경제 교과 선택', college:'사회복지, 경영학, 국제개발학 전공', experience:'봉사 동아리, 사회적경제 동아리, 그린도잉 기획' },
+        skills: ['공감 능력','리더십','문제해결력'], growth:73 },
+      'RI': { title: '첨단 로봇 엔지니어', jobs: ['로봇공학자','IoT 개발자','바이오 엔지니어','우주항공 기술자'],
+        roadmap: { high:'물리, 화학, 정보 교과 선택', college:'기계공학, 전자공학, 로봇공학 전공', experience:'올림피아드, 메이커 동아리, 로봇 경진대회' },
+        skills: ['공학 능력','설계','프로그래밍'], growth:88 },
+      'IT': { title: '인간 중심 연구자', jobs: ['심리학자','교육 연구원','신경과학자','UX 리서치'],
+        roadmap: { high:'심리학, 사회문화, 생명과학 교과 선택', college:'심리학, 교육학, 인지과학 전공', experience:'심리 실험 봉사, 연구 프로젝트, 사회 조사 프로젝트' },
+        skills: ['논리적 사고','공감 능력','연구 설계'], growth:76 },
+      'IC': { title: '데이터 사이언티스트', jobs: ['데이터 애널리스트','통계전문가','정량분석가','비즈니스 인텔리전스'],
+        roadmap: { high:'수학, 정보, 경제 교과 선택', college:'통계학, 응용수학, 정보사회학 전공', experience:'데이터 경진대회, 리서치 프로젝트, 빅데이터 동아리' },
+        skills: ['통계학','프로그래밍','비즈니스 이해'], growth:95 },
+      'AS': { title: '예술 치료 전문가', jobs: ['음악 치료사','예술 치료사','문화기획자','커뮤니티 아티스트'],
+        roadmap: { high:'음악, 미술, 심리학 교과 선택', college:'예술치료학, 문예창작학, 실용심리학 전공', experience:'예술 봉사, 지역 프로그램 보조, 커뮤니티 프로젝트' },
+        skills: ['창의성','공감 능력','정서 표현'], growth:71 },
+      'AC': { title: '디지털 아카이브 전문가', jobs: ['큐레이터','디지털 아카이비스트','콘텐츠 에디터','박물관 전문가'],
+        roadmap: { high:'미술, 역사, 정보 교과 선택', college:'문화콘텐츠학, 박물관학, 문헌정보학 전공', experience:'전시 기획, 아카이빙 프로젝트, 문화 콘텐츠 제작' },
+        skills: ['정보학','패턴 인식','창의성'], growth:68 },
+      'SC': { title: '헬스케어 서비스 관리자', jobs: ['공공기관 관리자','헬스케어 매니저','생활 서비스 코디네이터','웰니스 컨설턴트'],
+        roadmap: { high:'사회문화, 생명과학, 정보 교과 선택', college:'보건행정, 사회복지학, 경영 전공', experience:'의료봉사, 서비스 기획, 헬스케어 프로젝트' },
+        skills: ['소통 능력','체계적 관리','문제 해결'], growth:82 },
+      'RA': { title: '메이커 크리에이터', jobs: ['제품 디자이너','3D 모델러','건축가','인테리어 디자이너'],
+        roadmap: { high:'미술, 기술, 정보 교과 선택', college:'산업디자인, 기계공학, 건축 전공', experience:'모형 제작 대회, 워크숍 참여, 메이커 동아리' },
+        skills: ['디자인','수리 능력','제품 분석'], growth:82 },
+      'EC': { title: '글로벌 무역 관리자', jobs: ['국제 무역인','영업 관리자','글로벌 마케터','수출입 전문가'],
+        roadmap: { high:'사회문화, 경제, 영어 교과 선택', college:'국제통상, 경영, 국제관계학 전공', experience:'비즈니스 경진대회, 무역 프로그램, 교환학생 프로젝트' },
+        skills: ['협상력','국제 감각','분석 능력'], growth:79 }
+    };
+
+    const typeInfo = {
+      R: { name:'실재형', subtitle:'Realistic - Doers', color:'bg-blue-500' },
+      I: { name:'탐구형', subtitle:'Investigative - Thinkers', color:'bg-purple-500' },
+      A: { name:'예술형', subtitle:'Artistic - Creators', color:'bg-pink-500' },
+      S: { name:'사회형', subtitle:'Social - Helpers', color:'bg-green-500' },
+      E: { name:'진취형', subtitle:'Enterprising - Persuaders', color:'bg-orange-500' },
+      C: { name:'관습형', subtitle:'Conventional - Organizers', color:'bg-gray-500' },
+      T: { name:'탐구형', subtitle:'Thinker', color:'bg-purple-500' },
+    };
+
+    // ------------------ 상태 ------------------
+    let page = 'cover';          // cover → q → results
+    let idx = 0;                 // 질문 인덱스
+    let answers = [];            // [{questionId, value, type}]
+    let results = null;
+
+    // ------------------ DOM 요소 ------------------
+    const stage = document.getElementById('cardStage');
+    const dotsWrap = document.getElementById('dots');
+    const nextBtn = document.getElementById('nextBtn');
+    const prevBtn = document.getElementById('prevBtn');
+    const progressBar = document.getElementById('progressBar');
+    const progressLabel = document.getElementById('progressLabel');
+    const stepLabel = document.getElementById('stepLabel');
+
+    // ------------------ UI 유틸 ------------------
+    function setProgress() {
+      const total = questions.length;
+      const current = page === 'q' ? idx + 1 : (page === 'results' ? total : 0);
+      const pct = total ? Math.round((current / total) * 100) : 0;
+      progressBar.style.width = pct + '%';
+      progressLabel.textContent = `진행 ${pct}%`;
+      stepLabel.textContent = `${current} / ${total}`;
+      renderDots(current, total);
+    }
+
+    function renderDots(current, total) {
+      dotsWrap.innerHTML = '';
+      const maxDots = 10; // 많은 점을 압축 표현
+      const showDots = Math.min(total, maxDots);
+      for (let i = 1; i <= showDots; i++) {
+        const active = Math.round((i / showDots) * total) <= current;
+        const dot = document.createElement('div');
+        dot.className = `w-2.5 h-2.5 rounded-full ${active ? 'bg-neutral-900' : 'bg-neutral-300'}`;
+        dotsWrap.appendChild(dot);
+      }
+    }
+
+    function mount(html) {
+      stage.innerHTML = '';
+      const card = document.createElement('div');
+      card.setAttribute('role', 'group');
+      card.className = 'slide-enter max-w-2xl w-full bg-white rounded-3xl shadow-card p-6 md:p-8';
+      card.innerHTML = html;
+      stage.appendChild(card);
+      requestAnimationFrame(() => card.classList.add('slide-enter-active'));
+      setProgress();
+      // 버튼 상태
+      prevBtn.disabled = (page === 'cover') || (page === 'q' && idx === 0);
+      nextBtn.textContent = page === 'results' ? '다시 시작' : '다음 →';
+    }
+
+    // ------------------ 카드 템플릿 ------------------
+    function coverCard() {
+      return `
+        <div class="text-center">
+          <div class="text-6xl mb-4">✨</div>
+          <h1 class="text-3xl md:text-4xl font-extrabold tracking-tight mb-3">진로 관심사 설문</h1>
+          <p class="text-neutral-600">카드뉴스처럼 넘기며 간단히 참여해 보세요.</p>
+        </div>
+
+        <div class="mt-8 grid md:grid-cols-3 gap-4">
+          ${[
+            ['36문항', '총 36개의 간단한 문항으로 성향을 파악해요.'],
+            ['1~5점', '각 문항은 5점 Likert로 응답해요.'],
+            ['맞춤 결과', '상위 2개 유형 기반 추천 진로를 제시해요.'],
+          ].map(([t, d]) => `
+            <div class="bg-neutral-50 rounded-2xl p-4">
+              <div class="text-xl font-bold">${t}</div>
+              <div class="text-sm text-neutral-600 mt-1">${d}</div>
+            </div>`).join('')}
+        </div>
+
+        <button id="startBtn"
+          class="mt-8 w-full md:w-auto inline-flex items-center justify-center gap-2 px-6 py-3 rounded-2xl bg-neutral-900 text-white hover:bg-neutral-800">
+          설문 시작하기 <span>→</span>
+        </button>
+      `;
+    }
+
+    function questionCard(q, i, total) {
+      const badge = `<span class="inline-flex items-center px-3 py-1 rounded-full text-xs font-semibold ${typeInfo[q.type].color} text-white">${typeInfo[q.type].name}</span>`;
+      const options = [
+        { value: 5, label: '매우 그렇다', color: 'from-green-500 to-emerald-500' },
+        { value: 4, label: '그렇다', color: 'from-blue-500 to-cyan-500' },
+        { value: 3, label: '보통이다', color: 'from-purple-500 to-indigo-500' },
+        { value: 2, label: '그렇지 않다', color: 'from-orange-500 to-amber-500' },
+        { value: 1, label: '전혀 그렇지 않다', color: 'from-red-500 to-rose-500' },
+      ];
+      return `
+        <div class="flex items-center justify-between text-sm text-neutral-500">
+          <div>질문 <span class="font-semibold text-neutral-800">${i+1}</span> / ${total}</div>
+          ${badge}
+        </div>
+        <div class="text-center mt-6">
+          <div class="text-6xl mb-4">${q.emoji}</div>
+          <div class="text-xs uppercase tracking-wide text-neutral-500">${q.character}</div>
+          <h2 class="text-xl md:text-2xl font-bold mt-1">${q.text}</h2>
+        </div>
+        <div class="mt-6 space-y-3">
+          ${options.map(o => `
+            <button class="w-full bg-gradient-to-r ${o.color} text-white font-semibold py-4 px-6 rounded-2xl hover:opacity-90 transition"
+                    data-answer="${o.value}">
+              ${o.label}
+            </button>
+          `).join('')}
+        </div>
+      `;
+    }
+
+    function resultsCard(res) {
+      const { scores, topTypes, code, career } = res;
+      const chips = topTypes.map(([t]) =>
+        `<span class="${typeInfo[t].color} text-white px-4 py-2 rounded-full text-sm font-semibold">${typeInfo[t].name}</span>`
+      ).join(' ');
+
+      // 막대 점수
+      const bars = Object.entries(scores)
+        .sort((a,b) => b[1]-a[1])
+        .map(([t, s]) => {
+          const max = questions.filter(q => q.type === t).length * 5;
+          const pct = max ? Math.round(s / max * 100) : 0;
+          return `
+            <div>
+              <div class="flex items-center justify-between mb-1">
+                <div class="flex items-center gap-2">
+                  <span class="${typeInfo[t].color} text-white text-xs px-2.5 py-1 rounded-full">${typeInfo[t].name}</span>
+                  <span class="text-xs text-neutral-500">${typeInfo[t].subtitle}</span>
+                </div>
+                <span class="text-sm font-semibold">${s}점</span>
+              </div>
+              <div class="w-full h-2 bg-neutral-200 rounded-full overflow-hidden">
+                <div class="${typeInfo[t].color} h-2 rounded-full" style="width:${pct}%"></div>
+              </div>
+            </div>
+          `;
+        }).join('');
+
+      return `
+        <div class="text-center">
+          <div class="text-6xl mb-3">🏆</div>
+          <h2 class="text-2xl md:text-3xl font-extrabold tracking-tight">설문 결과</h2>
+          <p class="text-neutral-600 mt-1">상위 유형 기반 맞춤 제안</p>
+        </div>
+
+        <div class="mt-6 bg-gradient-to-r from-fuchsia-50 to-indigo-50 border border-fuchsia-100 rounded-2xl p-5 text-center">
+          <div class="text-sm text-neutral-600">당신의 유형</div>
+          <div class="text-3xl font-extrabold mt-1 text-fuchsia-700">${code}</div>
+          <div class="mt-3 flex items-center justify-center gap-2">${chips}</div>
+        </div>
+
+        ${career ? `
+          <div class="mt-6 bg-neutral-900 text-white rounded-2xl p-6">
+            <div class="text-left">
+              <div class="text-sm opacity-80">추천 진로</div>
+              <div class="text-2xl font-extrabold mt-1">${career.title}</div>
+              <div class="mt-2 text-sm flex items-center gap-2 opacity-90">📈 성장 전망: <b>${career.growth}%</b></div>
+            </div>
+            <div class="grid md:grid-cols-2 gap-4 mt-5">
+              <div class="bg-white/10 rounded-xl p-4">
+                <div class="font-semibold">💼 관련 직업</div>
+                <ul class="mt-2 space-y-1 text-sm opacity-95">
+                  ${career.jobs.map(j => `<li>• ${j}</li>`).join('')}
+                </ul>
+              </div>
+              <div class="bg-white/10 rounded-xl p-4">
+                <div class="font-semibold">🎯 필요 역량</div>
+                <ul class="mt-2 space-y-1 text-sm opacity-95">
+                  ${career.skills.map(s => `<li>• ${s}</li>`).join('')}
+                </ul>
+              </div>
+            </div>
+            <div class="bg-white/10 rounded-xl p-4 mt-4">
+              <div class="font-semibold">🗺️ 진로 로드맵</div>
+              <div class="grid md:grid-cols-3 gap-3 mt-2 text-sm">
+                <div><div class="opacity-80">고등학교</div><div class="mt-1">${career.roadmap.high}</div></div>
+                <div><div class="opacity-80">대학</div><div class="mt-1">${career.roadmap.college}</div></div>
+                <div><div class="opacity-80">경험</div><div class="mt-1">${career.roadmap.experience}</div></div>
+              </div>
+            </div>
+          </div>
+        ` : `
+          <div class="mt-6 bg-yellow-50 border border-yellow-200 text-yellow-800 rounded-2xl p-5">
+            <b>알림:</b> 조합 <b>${code}</b>에 대한 추천 진로 데이터가 없습니다. 상위 유형을 기준으로 유사 경로를 탐색해 보세요.
+          </div>
+        `}
+
+        <div class="mt-6 bg-white rounded-2xl p-5 border border-neutral-200">
+          <div class="font-bold mb-3">📊 유형별 점수</div>
+          <div class="grid gap-3">
+            ${bars}
+          </div>
+        </div>
+
+        <div class="mt-6 grid md:grid-cols-2 gap-3">
+          <button id="restartBtn" class="w-full px-4 py-3 rounded-2xl bg-neutral-900 text-white hover:bg-neutral-800">다시 시작</button>
+          <button id="shareBtn" class="w-full px-4 py-3 rounded-2xl bg-white border border-neutral-200 hover:bg-neutral-50">결과 공유(클립보드)</button>
+        </div>
+      `;
+    }
+
+    // ------------------ 로직 ------------------
+    function start() {
+      page = 'q';
+      idx = 0;
+      answers = [];
+      results = null;
+      render();
+    }
+
+    function answer(value) {
+      const q = questions[idx];
+      answers.push({ questionId: q.id, value, type: q.type });
+      if (idx < questions.length - 1) {
+        idx++;
+        render();
+      } else {
+        calculateResults();
+      }
+    }
+
+    function calculateResults() {
+      const typeScores = { R:0, I:0, A:0, S:0, E:0, C:0, T:0 };
+      answers.forEach(a => typeScores[a.type] += a.value);
+      const sorted = Object.entries(typeScores).sort(([,a],[,b]) => b - a).slice(0,2);
+      const code = sorted.map(([t]) => t).join('');
+      const rev = code.split('').reverse().join('');
+      const career = careerPaths[code] || careerPaths[rev] || null;
+      results = { scores: typeScores, topTypes: sorted, code, career };
+      page = 'results';
+      render();
+    }
+
+    function render() {
+      if (page === 'cover') {
+        mount(coverCard());
+        document.getElementById('startBtn').onclick = start;
+        return;
+      }
+      if (page === 'q') {
+        const q = questions[idx];
+        mount(questionCard(q, idx, questions.length));
+        [...stage.querySelectorAll('[data-answer]')].forEach(btn => {
+          btn.addEventListener('click', () => answer(parseInt(btn.dataset.answer,10)));
+        });
+        return;
+      }
+      if (page === 'results' && results) {
+        mount(resultsCard(results));
+        document.getElementById('restartBtn').onclick = () => { page='cover'; render(); };
+        document.getElementById('shareBtn').onclick = () => {
+          const text = `진로 카드뉴스 결과\n유형: ${results.code}\n상위: ${results.topTypes.map(([t])=>t).join(', ')}\n추천: ${results.career ? results.career.title : '—'}`;
+          navigator.clipboard.writeText(text).then(() => {
+            alert('결과가 클립보드에 복사되었습니다!');
+          });
+        };
+        return;
+      }
+      // fallback
+      page = 'cover';
+      render();
+    }
+
+    // ------------------ 내비게이션 ------------------
+    nextBtn.addEventListener('click', () => {
+      if (page === 'cover') start();
+      else if (page === 'q') {
+        // 무응답 이동(선택지 없이 넘기면 3점 기본 부여)
+        answer(3);
+      } else if (page === 'results') {
+        page = 'cover'; render();
+      }
+    });
+
+    prevBtn.addEventListener('click', () => {
+      if (page === 'q' && idx > 0) {
+        // 이전 문항으로 이동(이전 답변 제거)
+        answers.pop();
+        idx--;
+        render();
+      } else if (page === 'results') {
+        // 결과 → 마지막 문항으로
+        page = 'q';
+        idx = questions.length - 1;
+        // 마지막 답변 제거하여 다시 보여줌
+        answers.pop();
+        render();
+      }
+    });
+
+    // 키보드
+    window.addEventListener('keydown', (e) => {
+      if (e.key === 'ArrowRight') nextBtn.click();
+      if (e.key === 'ArrowLeft') prevBtn.click();
+    });
+
+    // 스와이프(모바일)
+    let touchStartX = 0;
+    stage.addEventListener('touchstart', (e) => {
+      touchStartX = e.changedTouches[0].clientX;
+    }, {passive:true});
+    stage.addEventListener('touchend', (e) => {
+      const dx = e.changedTouches[0].clientX - touchStartX;
+      if (Math.abs(dx) > 50) {
+        if (dx < 0) nextBtn.click(); else prevBtn.click();
+      }
+    });
+
+    // 초기 렌더
+    render();
+  </script>
+</body>
+</html>
